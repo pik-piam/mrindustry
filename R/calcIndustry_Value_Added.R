@@ -5,17 +5,8 @@
 #'   - `physical` Returns physical production trajectories for cement.
 #'   - `economic` Returns value added trajectories for all subsectors.
 #' @param scenarios Vector of strings designating the scenarios to be returned.
-#' @param match.steel.historic.values Should steel production trajectories match
-#'   historic values?
-#' @param match.steel.estimates Should steel production trajectories match
-#'   exogenous estimates?  `NULL` or one of
-#'   - `IEA_ETP` IEA 2017 Energy Transition Pathways steel production totals for
-#'     OECD and Non-OECD countries from the _Reference Technologies Scenario_
-#'     until 2060, and original growth rates after that.
 #' @param save.plots `NULL` (default) if no plots are saved, or the path to save
 #'     directories to.
-#' @param do_use_expert_guess_steel Whether or not to overwrite steel productions with
-#'     expert guesses from input data in the sources folder.
 #' @param INDSTAT Gets passed to [`readUNIDO()`] as `subtype` argument.
 #'
 #' @return A list with a [`magpie`][magclass::magclass] object `x`, `weight`,
@@ -46,10 +37,7 @@
 #'
 calcIndustry_Value_Added <- function(subtype = 'physical',
                                      scenarios,
-                                     match.steel.historic.values = TRUE,
-                                     match.steel.estimates = 'none',
                                      save.plots = NULL,
-                                     do_use_expert_guess_steel = TRUE,
                                      INDSTAT = 'INDSTAT3') {
   if (!is.null(save.plots)) {
     if (!all(isTRUE(file.info(save.plots)$isdir),
@@ -316,11 +304,7 @@ calcIndustry_Value_Added <- function(subtype = 'physical',
       select('scenario', 'region', 'iso3c', 'year', 'population', 'GDP',
              'GDPpC', 'steel.VApt'),
 
-    calcOutput(type = 'Steel_Projections',
-               scenarios = scenarios,
-               match.steel.historic.values = match.steel.historic.values,
-               match.steel.estimates = match.steel.estimates,
-               do_use_expert_guess = do_use_expert_guess_steel,
+    calcOutput(type = 'MFA', subtype = 'steel_production', scenarios = scenarios,
                aggregate = FALSE, supplementary = FALSE) %>%
       as.data.frame() %>%
       as_tibble() %>%

@@ -10,9 +10,13 @@
 #'
 #' @md
 #' @param subtype One of
-#'   - `steel_production_total`: total steel output after production and forming
-#'     losses, before trade (t/yr)
-#'   - `steel_production_secondary`: scrap-based (EAF) steel output (t/yr)
+#'   - `steel_production_bof`: crude steel from basic oxygen furnaces (t/yr)
+#'   - `steel_production_eaf_dri`: crude steel from electric arc furnaces charged
+#'     with direct reduced iron (t/yr)
+#'   - `steel_production_eaf_scrap`: crude steel from electric arc furnaces
+#'     charged with scrap (t/yr)
+#'   - `steel_max_scrap_share`: maximum share of scrap in the metallic input to
+#'     steel production (t/t)
 #'   - `steel_scrap`: home and new scrap plus old scrap after collection and
 #'     trade, before surplus is diverted to excess scrap (t/yr)
 #'   - `cement_production`: cement output before trade and construction losses
@@ -41,8 +45,10 @@ readMFA <- function(subtype) {
   version <- readLines(toolGetMapping("MFA_version.txt", where = "mrindustry", returnPathOnly = TRUE))
 
   layout <- list(
-    steel_production_total     = list(model = "steel", regionmapping = "iso249"),
-    steel_production_secondary = list(model = "steel", regionmapping = "iso249"),
+    steel_production_bof       = list(model = "steel", regionmapping = "iso249"),
+    steel_production_eaf_dri   = list(model = "steel", regionmapping = "iso249"),
+    steel_production_eaf_scrap = list(model = "steel", regionmapping = "iso249"),
+    steel_max_scrap_share      = list(model = "steel", regionmapping = "iso249"),
     steel_scrap                = list(model = "steel", regionmapping = "iso249"),
     cement_production          = list(model = "cement", regionmapping = "iso249"),
     cement_clinker_ratio       = list(model = "cement", regionmapping = "iso249"),

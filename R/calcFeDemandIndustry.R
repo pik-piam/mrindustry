@@ -62,26 +62,14 @@ calcFeDemandIndustry <- function(scenarios, last_empirical_year = 2020) {
     select('scenario', region = 'region.1', fixing_year = 'value')
 
   ## subsector activity projections ----
-  industry_subsectors_ue <- mbind(
-    calcOutput(
-      type = "Industry_Value_Added",
-      scenarios = gdpPopScen,
-      match.steel.historic.values = TRUE,
-      match.steel.estimates = "IEA_ETP",
-      aggregate = FALSE,
-      years = sort(union(remind_years, last_empirical_year:max(fixing_year$fixing_year))),
-      warnNA = FALSE
-    ),
-    calcOutput(
-      type = "Steel_Projections",
-      subtype = "production",
-      scenarios = gdpPopScen,
-      match.steel.historic.values = TRUE,
-      match.steel.estimates = "IEA_ETP",
-      aggregate = FALSE,
-      years = sort(union(remind_years,
-                         last_empirical_year:max(fixing_year$fixing_year))),
-      supplementary = FALSE)
+  # Steel production comes from remind-mfa and is used as is for all scenarios. It is added
+  # after the corrections and re-curving below, which apply only to the other subsectors.
+  industry_subsectors_ue <- calcOutput(
+    type = "Industry_Value_Added",
+    scenarios = gdpPopScen,
+    aggregate = FALSE,
+    years = sort(union(remind_years, last_empirical_year:max(fixing_year$fixing_year))),
+    warnNA = FALSE
   )
 
   # HOTFIX: recent FE trends scale UE ----
@@ -140,8 +128,7 @@ calcFeDemandIndustry <- function(scenarios, last_empirical_year = 2020) {
     by = c("iso3c", "year", "scenario")
   ) %>%
     # expand time series of per-GDP production back into time for
-    # non-existent production in historic periods (e.g. primary steel in
-    # NEN)
+    # non-existent production in historic periods
     complete(nesting(!!!syms(c("iso3c", "year", "scenario", "GDP"))),
              subsector = unique(.data$subsector),
              fill = list(value = NA_real_)) %>%
@@ -428,6 +415,18 @@ calcFeDemandIndustry <- function(scenarios, last_empirical_year = 2020) {
   industry_subsectors_ue <- foo3 %>%
     select("iso3c", "year", "scenario", pf = "subsector", "value") %>%
     as.magpie(spatial = 1, temporal = 2, datacol = 5)
+
+  ### add steel production
+  steel_production <- calcOutput(
+    type = "MFA",
+    subtype = "steel_production",
+    aggregate = FALSE,
+    years = getYears(industry_subsectors_ue)
+  )
+  steel_production <- steel_production[getItems(industry_subsectors_ue, dim = 1), ,
+                                       getItems(industry_subsectors_ue, dim = "scenario")]
+  getSets(steel_production) <- getSets(industry_subsectors_ue)
+  industry_subsectors_ue <- mbind(industry_subsectors_ue, steel_production)
 
   ### per-capita projections ----
   . <- NULL
@@ -959,55 +958,6 @@ calcFeDemandIndustry <- function(scenarios, last_empirical_year = 2020) {
            specific.energy = ifelse(is.finite(.data$specific.energy),
                                     .data$specific.energy, 0)) %>%
     select("scenario", "region", "year", "subsector", "specific.energy")
-
-  # HOTFIX: recent FE trends scale spec FE ----
-  # The hotfix "recent FE trends scale UE" above applies factors on UE to account for recent developments in FE not yet incorporated in the historical data we use.
-  # For steel in some regions, we rather assume that these recent changes are due to changed energy efficiency values.
-  # We therefore set the UE factors in these regions to 1, and apply the factors on energy intensity instead.
-
-  if (toolGetIEAYear(ieaVersion = "default") == 2024) {
-    factors <- tribble(
-      ~region, ~subsector, ~factor,
-      "IND", "steel_primary", 0.645292,
-      "SSA", "steel_primary", 0.54574,
-      "NES", "steel_primary", 1.720838,
-      "NEN", "steel_primary", 0.266231,
-      "IND", "steel_secondary", 0.645292,
-      "SSA", "steel_secondary", 0.54574,
-      "NES", "steel_secondary", 1.720838,
-      "NEN", "steel_secondary", 0.266231
-    ) %>%
-      complete(
-        region = unique(region_mapping_21$region),
-        subsector = unique(industry_subsectors_specific_energy$subsector),
-        fill = list(factor = 1)
-      )
-
-    industry_subsectors_specific_energy <- industry_subsectors_specific_energy %>%
-      left_join(factors, by = c("region", "subsector")) %>%
-      mutate(specific.energy = ifelse(.data$year == 2020,
-        .data$specific.energy * factor, .data$specific.energy
-      )) %>%
-      select(-"factor")
-  }
-
-  # End Hotfix: recent FE trends scale spec FE
-
-  # replace absurdly high specific energy (e.g. primary steel NEN after IEA
-  # 2021 data update) with EUR averages (considered peer-countries to NEN –
-  # CHE, GRL, ISL, LIE, NOR, SJM).
-
-  industry_subsectors_specific_energy_eu_average <- industry_subsectors_specific_energy %>%
-    filter("steel_primary" == .data$subsector,
-           .data$region %in% c("DEU", "ECE", "ECS", "ENC", "ESC", "ESW", "EWN", "FRA", "UKI")) %>%
-    group_by(.data$scenario, .data$year, .data$subsector) %>%
-    summarise(specific.energy = mean(.data$specific.energy), .groups = "drop")
-
-  industry_subsectors_specific_energy <- industry_subsectors_specific_energy %>%
-    filter(.data$subsector == "steel_primary", .data$specific.energy > 100, .data$region == "NEN") %>%
-    select(-"specific.energy") %>%
-    left_join(industry_subsectors_specific_energy_eu_average, c("scenario", "year", "subsector")) %>%
-    overwrite(industry_subsectors_specific_energy, except = "specific.energy")
 
   # extend time horizon
   industry_subsectors_specific_energy <-
