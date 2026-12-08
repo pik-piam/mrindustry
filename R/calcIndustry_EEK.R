@@ -29,8 +29,6 @@ calcIndustry_EEK <- function(kap, scenarios) {
     type = 'Industry_Value_Added',
     subtype = 'economic',
     scenarios = unique(c(mrdrivers::toolReplaceShortcuts(scenarios), "SSP2")),
-    match.steel.historic.values = TRUE,
-    match.steel.estimates = 'IEA_ETP',
     aggregate = FALSE,
     years = base_year,
     supplementary = FALSE,
@@ -177,12 +175,14 @@ calcIndustry_EEK <- function(kap, scenarios) {
       value = ifelse(0 != .data$value,
                      .data$value,
                      first(.data$value[0 != .data$value],
-                           order_by = .data$year)),
+                           order_by = .data$year[0 != .data$value])),
       # change in production relative to base year
       change = .data$value / .data$value[base_year == .data$year],
       # temper change down to avoid unduly high EEK in developing regions,
       # especially SSA
-      change = sqrt(.data$change)
+      change = sqrt(.data$change),
+      # keep EEK constant for countries/subsectors without any production
+      change = ifelse(is.na(.data$change), 1, .data$change)
     )
 
   # find all countries/scenarios/subsectors where capital depreciation rate is
