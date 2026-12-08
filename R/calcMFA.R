@@ -57,7 +57,7 @@ calcMFA <- function(subtype, scenarios = NULL) {
     },
     steel_secondary_max_share = function() {
       # TODO: Currently, remind-mfa limits the scrap in the metallic input of steel production:
-      # scrap input <= steel_max_scrap_share * metallic input. 
+      # scrap input <= steel_max_scrap_share * metallic input.
       # In REMIND, we currently need the upper limit of the share of ue_steel_secondary in production.
       # This currently works since steelProduction() maps the scrap route to
       # ue_steel_secondary and the ore route to ue_steel_primary, but once this changes we need to

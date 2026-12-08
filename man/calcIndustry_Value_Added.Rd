@@ -7,10 +7,7 @@
 calcIndustry_Value_Added(
   subtype = "physical",
   scenarios,
-  match.steel.historic.values = TRUE,
-  match.steel.estimates = "none",
   save.plots = NULL,
-  do_use_expert_guess_steel = TRUE,
   INDSTAT = "INDSTAT3"
 )
 }
@@ -23,22 +20,8 @@ calcIndustry_Value_Added(
 
 \item{scenarios}{Vector of strings designating the scenarios to be returned.}
 
-\item{match.steel.historic.values}{Should steel production trajectories match
-historic values?}
-
-\item{match.steel.estimates}{Should steel production trajectories match
-exogenous estimates?  \code{NULL} or one of
-\itemize{
-\item \code{IEA_ETP} IEA 2017 Energy Transition Pathways steel production totals for
-OECD and Non-OECD countries from the \emph{Reference Technologies Scenario}
-until 2060, and original growth rates after that.
-}}
-
 \item{save.plots}{\code{NULL} (default) if no plots are saved, or the path to save
 directories to.}
-
-\item{do_use_expert_guess_steel}{Whether or not to overwrite steel productions with
-expert guesses from input data in the sources folder.}
 
 \item{INDSTAT}{Gets passed to \code{\link[=readUNIDO]{readUNIDO()}} as \code{subtype} argument.}
 }
